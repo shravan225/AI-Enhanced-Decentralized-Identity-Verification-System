@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decentralized Identity Verification</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        input, button {
+            padding: 10px;
+            margin-top: 5px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .error {
+            color: #721c24;
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .camera-container {
+            margin: 15px 0;
+        }
+        #camera, #document-preview {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>AI-Enhanced Decentralized Identity Verification</h1>
+    
+    <div class="container">
+        <h2>User Registration</h2>
+        <form id="registration-form">
+            <label for="public-key">Public Key:</label>
+            <input type="text" id="public-key" placeholder="Enter your public key" required>
+            <button type="submit">Register</button>
+        </form>
+        <div id="registration-result" class="result"></div>
+    </div>
+    
+    <div class="container">
+        <h2>Issue Credential</h2>
+        <form id="issue-credential-form">
+            <label for="issue-user-id">User ID:</label>
+            <input type="text" id="issue-user-id" placeholder="Enter user ID" required>
+            
+            <label for="credential-type">Credential Type:</label>
+            <select id="credential-type" required>
+                <option value="passport">Passport</option>
+                <option value="driver_license">Driver License</option>
+                <option value="national_id">National ID</option>
+            </select>
+            
+            <label for="credential-data">Credential Data (JSON):</label>
+            <textarea id="credential-data" placeholder='{"name": "John Doe", "dob": "1990-01-01"}' required></textarea>
+            
+            <button type="submit">Issue Credential</button>
+        </form>
+        <div id="issue-result" class="result"></div>
+    </div>
+    
+    <div class="container">
+        <h2>Verify Identity</h2>
+        <form id="verification-form">
+            <label for="verify-user-id">User ID:</label>
+            <input type="text" id="verify-user-id" placeholder="Enter user ID" required>
+            
+            <label for="verifier-id">Verifier ID:</label>
+            <input type="text" id="verifier-id" placeholder="Enter verifier ID" required>
+            
+            <label>Document Image:</label>
+            <input type="file" id="document-upload" accept="image/*" required>
+            <div id="document-preview-container">
+                <img id="document-preview" src="#" alt="Document preview" style="display:none;">
+            </div>
+            
+            <label>Biometric Data (Face):</label>
+            <div class="camera-container">
+                <video id="camera" autoplay playsinline></video>
+                <button type="button" id="capture-btn">Capture Photo</button>
+            </div>
+            
+            <label for="requested-data">Requested Data (comma-separated):</label>
+            <input type="text" id="requested-data" placeholder="name, age, dob">
+            
+            <button type="submit">Verify Identity</button>
+        </form>
+        <div id="verification-result" class="result"></div>
+    </div>
+    
+    <div class="container">
+        <h2>Blockchain Explorer</h2>
+        <button id="view-blockchain">View Blockchain</button>
+        <pre id="blockchain-data" style="display:none; background:#eee; padding:15px; overflow:auto;"></pre>
+    </div>
+
+    <script>
+        // Camera access
+        const video = document.getElementById('camera');
+        const captureBtn = document.getElementById('capture-btn');
+        let capturedImage = null;
+        
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => {
+                video.srcObject = stream;
+            })
+            .catch(error => {
+                console.error('Error accessing camera:', error);
+            });
+        
+        captureBtn.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            capturedImage = canvas.toDataURL('image/png');
+            alert('Photo captured successfully!');
+        });
+        
+        // Document preview
+        document.getElementById('document-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = document.getElementById('document-preview');
+                    img.src = event.target.result;
+                    img.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Form submissions
+        document.getElementById('registration-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const publicKey = document.getElementById('public-key').value;
+            
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ public_key: publicKey })
+                });
+                
+                const data = await response.json();
+                displayResult('registration-result', data, response.ok);
+            } catch (error) {
+                displayError('registration-result', error);
+            }
+        });
+        
+        document.getElementById('issue-credential-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const userId = document.getElementById('issue-user-id').value;
+            const credentialType = document.getElementById('credential-type').value;
+            const credentialData = document.getElementById('credential-data').value;
+            
+            try {
+                const response = await fetch('/api/issue-credential', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        credential_type: credentialType,
+                        credential_data: JSON.parse(credentialData)
+                    })
+                });
+                
+                const data = await response.json();
+                displayResult('issue-result', data, response.ok);
+            } catch (error) {
+                displayError('issue-result', error);
+            }
+        });
+        
+        document.getElementById('verification-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const userId = document.getElementById('verify-user-id').value;
+            const verifierId = document.getElementById('verifier-id').value;
+            const requestedData = document.getElementById('requested-data').value.split(',').map(item => item.trim());
+            
+            // Get document image
+            const documentFile = document.getElementById('document-upload').files[0];
+            const documentReader = new FileReader();
+            
+            documentReader.onload = async function() {
+                try {
+                    const response = await fetch('/api/verify-identity', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            user_id: userId,
+                            verifier_id: verifierId,
+                            document_image: documentReader.result,
+                            biometric_data: capturedImage,
+                            requested_data: requestedData
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    displayResult('verification-result', data, response.ok);
+                } catch (error) {
+                    displayError('verification-result', error);
+                }
+            };
+            
+            if (documentFile) {
+                documentReader.readAsDataURL(documentFile);
+            } else {
+                displayError('verification-result', 'Please upload a document image');
+            }
+        });
+        
+        document.getElementById('view-blockchain').addEventListener('click', async function() {
+            try {
+                const response = await fetch('/api/blockchain');
+                const data = await response.json();
+                const blockchainData = document.getElementById('blockchain-data');
+                blockchainData.textContent = JSON.stringify(data, null, 2);
+                blockchainData.style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching blockchain:', error);
+            }
+        });
+        
+        function displayResult(elementId, data, isSuccess) {
+            const element = document.getElementById(elementId);
+            element.textContent = JSON.stringify(data, null, 2);
+            element.className = isSuccess ? 'result success' : 'result error';
+        }
+        
+        function displayError(elementId, error) {
+            const element = document.getElementById(elementId);
+            element.textContent = error.toString();
+            element.className = 'result error';
+        }
+    </script>
+</body>
+</html>
